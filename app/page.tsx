@@ -21,6 +21,7 @@ import { legal } from "./legal-shell";
    Geblieben sind die Bezeichnungen der Stufen, die weiterhin gebraucht werden,
    um einen laufenden Tarif zu benennen. */
 import { CLUB_TIER_INFO } from "@/lib/preise";
+import { EINZELVEREIN, istEinzelverein } from "@/lib/einzelverein";
 import { standardMannschaft, auswahlReihenfolge, hoechsteMannschaft, nachRangSortiert } from "@/lib/mannschaftsrang";
 import { memberPlayerTeams, memberTrainerTeams, memberCaptainTeams, memberManagedTeams, memberAllTeams, memberInTeam, hoechstesTeam } from "@/lib/mannschaften";
 import { spielOrt, seitenFuer, stand, ausgang, ergebnisGueltig, darfErgebnisEintragen, ergebnisseJeMannschaft, tippPunkte, ergebnisFehlerSchluessel } from "@/lib/ergebnis";
@@ -3312,7 +3313,7 @@ function LoginScreen({ onLogin, members, club, goRegister, goChangeClub, offeneS
         {/* t("verein.wechseln") gibt es nur, wenn ueberhaupt einer gewaehlt ist.
             Seit die Anmeldung vorn steht, ist das der Ausnahmefall - man kommt
             nur noch ueber die Vereinssuche hierher. */}
-        {club && <button onClick={goChangeClub} className="text-[11px] font-bold px-2.5 py-1 rounded-full" style={{ background: C.paperDim, color: C.textDim, fontFamily: "Inter" }}>{t("verein.wechseln")}</button>}
+        {club && goChangeClub && <button onClick={goChangeClub} className="text-[11px] font-bold px-2.5 py-1 rounded-full" style={{ background: C.paperDim, color: C.textDim, fontFamily: "Inter" }}>{t("verein.wechseln")}</button>}
       </div>
       {/* Besteht schon eine Sitzung und gehoert dieses Konto zu dem Verein, den
           man gerade gewaehlt hat, braucht es keine erneute Anmeldung: ein Tipp,
@@ -16553,7 +16554,11 @@ export default function ClubMemberOrganisationApp() {
       .catch(() => {});
     return () => { abgemeldet = true; griffe.forEach((h) => h.remove()); };
   }, []);
-  const [selectedClubId, setSelectedClubId] = useState(null);
+  /* Im Einzelvereins-Betrieb steht der Verein schon vor der Anmeldung fest.
+     Dadurch zeigt der Anmeldebildschirm sofort Name und Wappen des Vereins,
+     statt erst nach der Auswahl - und es gibt keinen Zustand "kein Verein",
+     in dem die App nach einem fragen muesste. */
+  const [selectedClubId, setSelectedClubId] = useState(istEinzelverein ? EINZELVEREIN : null);
   const [clubFeatures, setClubFeatures] = useState(DEFAULT_CLUB_FEATURES);
   const [featureOnboardingClubId, setFeatureOnboardingClubId] = useState(null);
   const [members, setMembers] = useState(supabase ? [] : INITIAL_MEMBERS);
@@ -17463,8 +17468,19 @@ export default function ClubMemberOrganisationApp() {
   };
 
   /* Steht im App Store eine neuere Version?
-     Einmal beim Start, nur in der nativen Huelle. Im Browser gibt es nichts
-     zu aktualisieren - dort ist die Oberflaeche immer die aktuelle. */
+     Einmal beim Start, und NUR auf iOS. Im Browser gibt es nichts zu
+     aktualisieren - dort ist die Oberflaeche immer die aktuelle.
+
+     WARUM NICHT AUF ANDROID
+     /api/app-version fragt ausschliesslich Apple (itunes.apple.com). Lief die
+     Pruefung auf jeder nativen Huelle, verglich die Android-App ihre eigene
+     Version mit der des iPhones - und weil die beiden Stores nie gleichzeitig
+     freigeben, sperrte sie sich selbst aus, sobald iOS vorne lag. Genau das
+     ist am 31.12.2026 im internen Test passiert: installiert 1.1, bei Apple
+     lag 1.2, Vollbildsperre. Der einzige Knopf fuehrte dann auf eine
+     apps.apple.com-Adresse - auf einem Android-Geraet eine Sackgasse.
+     Android braucht die Pruefung ohnehin nicht: Der Play Store meldet
+     Updates von sich aus. */
   const [updateNoetig, setUpdateNoetig] = useState(null);
   /* Probelauf fuer den Sperrbildschirm.
    *
@@ -17488,7 +17504,8 @@ export default function ClubMemberOrganisationApp() {
   }, []);
   const [verwaltungsBereich, setVerwaltungsBereich] = useState(null);
   useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return;
+    /* Nur iOS - siehe "WARUM NICHT AUF ANDROID" oben. */
+    if (Capacitor.getPlatform() !== "ios") return;
     let weg = false;
     (async () => {
       try {
@@ -18130,7 +18147,11 @@ export default function ClubMemberOrganisationApp() {
   };
   /* "Verein wechseln" fuehrt zu den eigenen Vereinen, nicht in die Suche. Wer
      wechselt, will fast immer zu einem, in dem er schon ist. */
-  const changeClub = () => { setSelectedClubId(null); setAuthScreen(meineMitgliedschaften.length > 0 ? "meineVereine" : "club"); };
+  /* null im Einzelvereins-Betrieb: Der Anmeldebildschirm blendet den Knopf
+     "Verein wechseln" dann aus, statt ihn ins Leere zeigen zu lassen. */
+  /* Siehe weiter unten sichtbarerAuthScreen - dort werden die drei
+     Vereinsbildschirme abgefangen, falls doch ein Pfad dorthin fuehrt. */
+  const changeClub = istEinzelverein ? null : () => { setSelectedClubId(null); setAuthScreen(meineMitgliedschaften.length > 0 ? "meineVereine" : "club"); };
   const updateCurrentClubLogo = (logoUrl) => setClubs((items) => items.map((club) => club.id === currentClub?.id ? { ...club, logoUrl } : club));
   const updateCurrentClubColors = (primaryColor, secondaryColor) => setClubs((items) => items.map((club) => club.id === currentClub?.id ? { ...club, primaryColor, secondaryColor } : club));
 
@@ -18573,6 +18594,21 @@ export default function ClubMemberOrganisationApp() {
        In die Vereinssuche zu schicken waere geraten - der Aufrufer versucht es
        gleich darauf ohnehin noch einmal ueber loadSupabaseMembership. */
     if (liste === null) return { code: "membership_missing" };
+
+    /* Einzelvereins-Betrieb: Es gibt nur einen Verein, also auch nichts zu
+       waehlen. Wer eine Mitgliedschaft dort hat, landet sofort drin; wer keine
+       hat, geht direkt zum Beitritt - nicht in eine Vereinssuche, die genau
+       einen Treffer haette. Mitgliedschaften in anderen Vereinen (etwa weil
+       dasselbe Konto auch die CMO-App nutzt) bleiben in der Datenbank
+       unberuehrt, sie sind hier nur nicht erreichbar. */
+    if (istEinzelverein) {
+      setSelectedClubId(EINZELVEREIN);
+      if (liste.some((m) => m.club_id === EINZELVEREIN)) {
+        return loadSupabaseMembership(profileId, EINZELVEREIN);
+      }
+      setAuthScreen("beitreten");
+      return { code: "membership_missing" };
+    }
 
     if (liste.length === 1) {
       setSelectedClubId(liste[0].club_id);
@@ -19092,6 +19128,17 @@ export default function ClubMemberOrganisationApp() {
     setAuthScreen(meineMitgliedschaften.length > 0 ? "meineVereine" : "club");
     setTab("home"); setSubView(null); setEventFocusRequest(null); setStartseiteTeam(null);
   };
+  /* Welcher Anmeldebildschirm tatsaechlich erscheint.
+     Im Einzelvereins-Betrieb gibt es die drei Vereinsbildschirme nicht:
+     "meineVereine" (Liste eigener Vereine), "club" (Suche nach fremden) und
+     "newclub" (einen neuen anlegen). Ich faenge sie hier ab statt an jeder
+     setAuthScreen-Stelle einzeln - die gibt es ein gutes Dutzend Mal, und eine
+     uebersehene wuerde die App auf einem Bildschirm abstellen, der in dieser
+     Fassung gar nicht vorgesehen ist. Hier kommt jeder Pfad vorbei. */
+  const sichtbarerAuthScreen =
+    istEinzelverein && (authScreen === "meineVereine" || authScreen === "club" || authScreen === "newclub")
+      ? "login"
+      : authScreen;
   /* "Alle ansehen" unter den Vereins-News.
      Stand vorher auf setChatChannelId("news") + Chat-Reiter - ein Rest aus der
      Zeit, als die News ein Chat-Kanal mit der Kennung "news" waren (der steht
@@ -19337,7 +19384,7 @@ export default function ClubMemberOrganisationApp() {
             <AnmeldungLaedt />
           ) : pendingAccount ? (
             <PendingAccountScreen account={pendingAccount} onLeave={leavePendingAccount} onDelete={deletePendingAccount} />
-          ) : authScreen === "meineVereine" ? (
+          ) : sichtbarerAuthScreen === "meineVereine" ? (
             <MeineVereineScreen
               mitgliedschaften={meineMitgliedschaften}
               laedt={vereinLaedt}
@@ -19346,20 +19393,25 @@ export default function ClubMemberOrganisationApp() {
               onAbmelden={sitzungBeenden}
               onKontoLoeschen={offeneSitzung ? deletePendingAccount : null}
             />
-          ) : authScreen === "club" ? (
+          ) : sichtbarerAuthScreen === "club" ? (
             <ClubSelectScreen clubs={clubs} onSelect={selectClub} goNewClub={() => setAuthScreen("newclub")}
               geladen={supabase ? vereineGeladen : true} onErneutVersuchen={vereineLaden}
               onAbmelden={offeneSitzung ? sitzungBeenden : null}
               onKontoLoeschen={offeneSitzung ? deletePendingAccount : null}
               goBack={meineMitgliedschaften.length > 0 ? () => setAuthScreen("meineVereine") : () => setAuthScreen("login")} />
-          ) : authScreen === "beitreten" ? (
+          ) : sichtbarerAuthScreen === "beitreten" ? (
             <BeitrittsScreen club={currentClub}
               vorschlagName={meineMitgliedschaften[0]?.display_name || ""}
               onBeitreten={vereinBeitreten}
-              goBack={() => { setSelectedClubId(null); setAuthScreen(meineMitgliedschaften.length > 0 ? "meineVereine" : "club"); }} />
-          ) : authScreen === "newclub" ? (
+              goBack={() => {
+                /* Einzelvereins-Betrieb: Zurueck heisst zurueck zur Anmeldung.
+                   Der Verein bleibt gesetzt - es gibt keinen anderen. */
+                if (istEinzelverein) { setAuthScreen("login"); return; }
+                setSelectedClubId(null); setAuthScreen(meineMitgliedschaften.length > 0 ? "meineVereine" : "club");
+              }} />
+          ) : sichtbarerAuthScreen === "newclub" ? (
             <NewClubScreen onCreate={createClub} goBack={() => setAuthScreen("club")} />
-          ) : authScreen === "login" ? (
+          ) : sichtbarerAuthScreen === "login" ? (
             <LoginScreen onLogin={login} members={clubMembers} club={currentClub} goRegister={() => setAuthScreen("register")} goChangeClub={changeClub}
               verdraengt={verdraengt} onVerdraengtGelesen={() => setVerdraengt(false)}
               offeneSitzung={offeneSitzung}
@@ -19411,7 +19463,7 @@ export default function ClubMemberOrganisationApp() {
                         style={{ background: C.red, color: C.aufPrimaer }}>{ungelesen > 99 ? "99+" : ungelesen}</span>
                     )}
                   </button>
-                  <button onClick={returnToClubOverview} className="ml-2 px-3 py-1.5 rounded-full text-[10px] font-bold whitespace-nowrap flex-shrink-0" style={{background:C.glass,border:`1px solid ${C.edge}`,color:C.textDim}}>{t("verein.wechseln")}</button>
+                  {!istEinzelverein && <button onClick={returnToClubOverview} className="ml-2 px-3 py-1.5 rounded-full text-[10px] font-bold whitespace-nowrap flex-shrink-0" style={{background:C.glass,border:`1px solid ${C.edge}`,color:C.textDim}}>{t("verein.wechseln")}</button>}
                 </div>
               </div>
             )}

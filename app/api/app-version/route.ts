@@ -2,6 +2,13 @@ import { NextResponse } from "next/server";
 
 /* Welche Version steht gerade im App Store?
  *
+ * NUR FÜR iOS
+ * Diese Route kennt ausschließlich Apples App Store. Android hat kein
+ * Gegenstück: Google bietet keine öffentliche Abfrage der Play-Store-Version
+ * an. Deshalb fragt die App diese Route nur auf iOS — siehe die Begründung in
+ * app/page.tsx beim Update-Effekt. Wer hier einmal Android ergänzen will,
+ * nimmt dafür Googles In-App-Updates, nicht eine zweite Lookup-Adresse.
+ *
  * WARUM ÜBER DEN EIGENEN SERVER
  * Apple beantwortet diese Frage unter itunes.apple.com/lookup. Direkt aus der
  * App heraus geht das nicht zuverlässig: Die Antwort trägt keine
