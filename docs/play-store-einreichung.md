@@ -441,6 +441,35 @@ Das Android-SDK liegt unter `/opt/homebrew/share/android-commandlinetools`
 (eingetragen in `android/local.properties`). Ergebnis:
 `android/app/build/outputs/bundle/release/app-release.aab`.
 
+**Zwei Stolperfallen beim Web-Build (`npm run build`), Stand 31.12.2026:**
+
+1. `pnpm-lock.yaml` im Projekt laesst Next pnpm als Paketmanager erwarten.
+   pnpm ist hier nicht installiert, der Build bricht sofort ab mit
+   „Failed to get registry from pnpm". Umgehung ohne Systemaenderung: ein
+   `pnpm`-Skript in einem temporaeren Ordner, das `exec corepack pnpm "$@"`
+   aufruft, und diesen Ordner im PATH voranstellen.
+2. `node_modules/@next/swc-darwin-arm64` enthaelt nur `README.md` und
+   `package.json` — die native `.node`-Datei fehlt. Next faellt auf WASM
+   zurueck, und Turbopack verlangt native Bindings. Abhilfe fuer einen
+   einzelnen Lauf: `npx next build --webpack`. Dauerhaft: `node_modules`
+   neu installieren.
+
+Beides betrifft nur diesen Rechner. Auf Vercel wird frisch installiert, dort
+sind pnpm und die nativen Bindings vorhanden.
+
+**Der Fund des internen Tests (31.12.2026).** Die Update-Pruefung in
+`app/page.tsx` lief auf *jeder* nativen Huelle, `/api/app-version` fragt aber
+ausschliesslich Apple. Auf Android verglich die App also ihre eigene Version
+mit der des iPhones: installiert 1.1, bei Apple 1.2 — Vollbildsperre, und der
+einzige Knopf fuehrte auf `apps.apple.com`. Jede Android-Installation waere
+unbenutzbar gewesen. Behoben in `d589224`, die Pruefung laeuft jetzt nur noch
+auf iOS. Nachgewiesen: `/api/web-version` in Produktion meldet `d589224`, die
+App startet auf dem Testgeraet sauber.
+
+Daraus die Lehre fuer den geschlossenen Test: **Jede Plattformweiche gehoert
+auf der Plattform geprueft, die sie betrifft.** Der Fehler stand seit Monaten
+im Code und faellt auf dem iPhone nie auf.
+
 ### C5 Erst in eine Testspur, nicht direkt live
 - [ ] Bundle in **„Interner Test"** hochladen
 - [ ] Dich selbst als Tester eintragen, App über den Testlink installieren
