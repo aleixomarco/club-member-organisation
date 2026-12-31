@@ -506,6 +506,37 @@ im Code und faellt auf dem iPhone nie auf.
 
 ---
 
+## EINGEREICHT am 31.12.2026
+
+12 Aenderungen zur Ueberpruefung an Google gesendet: Store-Eintrag de-DE,
+alle App-Inhalte-Deklarationen, Play-Store-Einstellungen und der
+Produktionsrelease 2 (1.1) fuer 177 Laender plus „Rest der Welt".
+
+Der Weg dorthin, falls er je wiederholt werden muss:
+Store-Eintrag -> App-Inhalte (10 Deklarationen) -> Play-Store-Einstellungen
+(Kategorie Sport, Kontaktdaten) -> Produktionsrelease (Bundle aus der
+Bibliothek, Laender, Vorschau bestaetigen) -> Veroeffentlichungen-Uebersicht
+-> einreichen.
+
+**Antworten, die nicht offensichtlich waren:**
+
+- IARC-Kategorie: **„Alle anderen App-Typen"**, nicht „Sozial oder
+  kommunikativ" — der Hauptzweck ist Vereinsorganisation, der Chat eine
+  Funktion davon. Der Fragebogen fragt die Chatfunktionen danach ohnehin ab.
+- Chatmoderation: **Ja**. `darfModerieren` in app/page.tsx gilt fuer alle
+  Leitungsrollen, die duerfen fremde Nachrichten loeschen.
+- Werbe-ID: **Nein**. Im zusammengefuehrten Release-Manifest steht keine
+  AD_ID-Berechtigung; die App hat nur INTERNET und POST_NOTIFICATIONS.
+- Kontoerstellung: nur **„Nutzername und Passwort"**. Der einzige Anmeldeweg
+  im Code ist `signInWithPassword`; die Double-Opt-in-Mail bestaetigt die
+  Adresse, sie meldet niemanden an.
+- Standort: **Nein**. Keine Geolocation im Code, `public/geo` ist eine
+  PLZ-Tabelle.
+- Zielalter **13+** — unter 13 wuerde das Families-Programm mit seinen
+  strengen Werberegeln greifen, und die App enthaelt Werbung.
+- Kontaktdaten im Store sind oeffentlich: `info@idbranding.de`, Telefonnummer
+  bewusst leer gelassen.
+
 ## Teil D — Veröffentlichen
 
 - [ ] Produktions-Release anlegen, Bundle auswählen
