@@ -150,13 +150,40 @@ wurden" bezogen; dieses Konto ist eines („Privates Konto", in der Console
 nachgesehen). Die D-U-N-S-Nummer ist nur das Mittel, mit dem Google ein
 **Organisationskonto** prueft — sie wirkt erst, wenn das Konto auch eines ist.
 
-Nur die Umwandlung („Kontotyp ändern", siehe A1) koennte die Pflicht
-abstreifen, weil die Regel Organisationskonten nicht nennt. **Belegt ist das
-nicht:** Googles Seite sagt nirgends, ob eine Umwandlung eine bereits
-geltende Testpflicht rueckwirkend aufhebt. Dazu kommen Pruefzeit und der
-D&B-Eintrag, der auf „Marco Aleixo" lautet. In der Zeit, die eine Umwandlung
-samt Pruefung kostet, sind die 14 Tage laengst vorbei — deshalb: Test machen,
-nicht Konto umbauen.
+**NACHTRAG 31.12.2026 — die Umwandlung hebt die Pflicht auf. Ausprobiert,
+nicht vermutet.**
+
+Vor der Umwandlung war die Produktionsspur gesperrt („Du hast noch keinen
+Zugriff auf die Produktionsversion"). Unmittelbar nachdem der Kontotyp auf
+**Organisation** stand, war sie offen: kein Schloss, „Neuen Release erstellen"
+aktiv, Text „Du kannst Produktionsreleases erstellen und verwalten". **Kein
+geschlossener Test, keine 12 Tester, keine 14 Tage.**
+
+Googles Hilfeseiten sagen das nirgends — sie formulieren die Pflicht nur auf
+„private Konten" und schweigen zur Umwandlung. Wer also vor derselben Frage
+steht: Es funktioniert.
+
+Die urspruengliche Einschaetzung hier lautete anders und war falsch. Sie
+steht unveraendert darunter, damit die Begruendung nachvollziehbar bleibt:
+
+> Nur die Umwandlung („Kontotyp ändern", siehe A1) koennte die Pflicht
+> abstreifen, weil die Regel Organisationskonten nicht nennt. **Belegt ist das
+> nicht:** Googles Seite sagt nirgends, ob eine Umwandlung eine bereits
+> geltende Testpflicht rueckwirkend aufhebt. Dazu kommen Pruefzeit und der
+> D&B-Eintrag, der auf „Marco Aleixo" lautet. In der Zeit, die eine Umwandlung
+> samt Pruefung kostet, sind die 14 Tage laengst vorbei — deshalb: Test machen,
+> nicht Konto umbauen.
+
+Der Zeitaufwand war ausserdem viel geringer als angenommen: Search-Console-
+Bestaetigung lief ueber Cloudflare automatisch, und Google bestaetigte das
+Zahlungsprofil noch am selben Tag statt in „einigen Tagen". Akzeptiert wurde
+die **Mitteilung der Wirtschafts-Identifikationsnummer** aus dem
+ELSTER-Posteingang — der Gewerbeschein war nicht noetig.
+
+**Letzter Schritt, der leicht uebersehen wird:** Nach Googles Bestaetigung
+steht unter Kontodetails „Maßnahme erforderlich — Zahlungsprofil mit deinem
+Entwicklerkonto verknuepfen" mit dem Knopf **„Profil verknuepfen"**. Erst
+dieser Klick macht das Konto zur Organisation; vorher bleibt es privat.
 
 **Der interne Test zaehlt nicht mit.** Die 14 Tage laufen ausschliesslich
 ueber den **geschlossenen** Test. Wer zwei Wochen im internen Test verbringt,
